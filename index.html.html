@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ARGOS · Simulador de misión CanSat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--line:#d9ddef;--text:#161b45;--muted:#5d6590;--soft:#2b3170;--blue:#333399;--argos:#333399;--cyan:#1e8fcf;--amber:#d99400;--pink:#e0559a;--orange:#f26a10;--green:#1f9d63;--red:#d63447;--violet:#7a55e0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column;min-height:100vh}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:linear-gradient(90deg,#070b26 0%,#161c5c 55%,#333399 100%);border-bottom:1px solid var(--line)}
+header img{height:58px;width:58px;border-radius:8px}
+header{color:#fff}
+.title h1{margin:0;font-size:21px;letter-spacing:.4px}
+.title div{font-size:13px;color:#d4d9f5;margin-top:2px}
+.link{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 12px;border:1px solid #ffffff30;border-radius:20px;background:#0006}
+.dot{width:10px;height:10px;border-radius:50%;background:#555}
+.dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.warn{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.clock{text-align:right;min-width:150px}
+.clock .t{font:600 32px/1 Consolas,monospace;color:#f5b21b}
+.clock .s{font-size:12px;color:#d4d9f5}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);background:#f3f4fb}
+button,select{font:inherit;font-size:14px;color:var(--text);background:#ffffff;border:1px solid #c3c8e6;border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{background:#eceefa}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;min-width:120px}
+button.primary:hover{background:#28287d}
+button.warn{border-color:var(--amber);color:#a86f00}
+button.danger{border-color:var(--red);color:var(--red)}
+button:disabled{opacity:.55;cursor:default}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+.states{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.st{padding:6px 12px;border-radius:20px;font-size:13px;font-weight:600;letter-spacing:.4px;background:#ffffff;color:#8a90b3;border:1px solid var(--line)}
+.st.done{color:var(--blue);background:#e3e5f6;border-color:#c9cdee}
+.st.on{background:#f5b21b;color:#1a1300;border-color:#f5b21b;box-shadow:0 2px 8px #f5b21b66}
+.params{display:none;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 22px;padding:12px 18px;background:#f7f8fd;border-bottom:1px solid var(--line);font-size:13px}
+.params.show{display:grid}
+.params label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--soft)}
+.params input{width:84px;font:inherit;background:#fff;color:var(--text);border:1px solid #c3c8e6;border-radius:6px;padding:4px 6px;text-align:right}
+.params .note{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+.params .row{grid-column:1/-1;display:flex;gap:8px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,30%);gap:12px;padding:12px 18px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;border-left:4px solid var(--c,#333399);box-shadow:0 1px 3px #161b4510}
+.kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font:600 25px/1.25 Consolas,monospace}
+.kpi .u{font-size:13px;color:var(--muted);margin-left:4px;font-family:"Segoe UI",sans-serif}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 1px 3px #161b4510}
+.card h3{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--soft);display:flex;gap:10px;align-items:center}
+.card h3 .lg{font-weight:400;font-size:11px;color:var(--muted);display:flex;gap:10px;margin-left:auto}
+.sw{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px;border-radius:2px}
+canvas.ch{width:100%;height:200px;display:block}
+aside{display:flex;flex-direction:column;gap:10px;min-width:0}
+#scene{width:100%;height:520px;display:block;border-radius:8px}
+.console{font:11.5px/1.5 Consolas,monospace;height:200px;overflow:auto;background:#f6f7fc;border:1px solid #e6e8f4;border-radius:6px;padding:6px 8px;color:#16603a;white-space:pre}
+.console .hd{color:var(--muted)}
+.console .sys{color:#a86f00;font-weight:600}
+.log{font-size:12.5px;height:190px;overflow:auto}
+.log div{padding:4px 0;border-bottom:1px solid #eceef7}
+.log b{color:var(--blue);font-family:Consolas,monospace;font-weight:600;margin-right:6px}
+footer{padding:7px 18px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);background:#f3f4fb}
+kbd{border:1px solid #c3c8e6;border-radius:4px;padding:0 4px;font-size:11px;background:#fff}
+@media (max-width:1350px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(4,1fr)}#scene{height:440px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/jpeg;base64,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" alt="Equipo ARGOS">
+  <div class="title">
+    <h1>Estación terrena · Simulador de misión</h1>
+    <div>CanSat 2016 · Equipo 4 ARGOS · UTN FRLP — telemetría simulada a 1 Hz con los valores de diseño del CDR</div>
+  </div>
+  <div class="link"><span class="dot" id="linkDot"></span><span id="linkTxt">Sin enlace</span></div>
+  <div class="clock"><div class="t" id="clock">T+00:00</div><div class="s">Tiempo de misión</div></div>
+</header>
+
+<div class="bar">
+  <button class="primary" id="btnPlay">▶ Lanzar</button>
+  <button id="btnReset">⟲ Reiniciar</button>
+  <label style="font-size:13px;color:var(--soft)">Velocidad
+    <select id="speed"><option value="1">×1 (tiempo real)</option><option value="2">×2</option><option value="5">×5</option><option value="10">×10</option><option value="20">×20</option></select>
+  </label>
+  <span class="sep"></span>
+  <button class="warn" id="btnOverride" title="Comando manual de liberación enviado por radio">📡 OVERRIDE-RELEASE</button>
+  <button class="danger" id="btnReboot" title="Simula un reinicio del procesador en vuelo">⚡ Reinicio del procesador</button>
+  <button id="btnCsv">⬇ Exportar CSV</button>
+  <button id="btnParams">⚙ Parámetros</button>
+  <div class="states" id="states"></div>
+</div>
+
+<div class="params" id="params"></div>
+
+<main>
+  <section>
+    <div class="kpis" id="kpis"></div>
+    <div class="charts">
+      <div class="card"><h3>Altura <span class="lg"><span><i class="sw" style="background:var(--cyan)"></i>Planeador</span><span><i class="sw" style="background:var(--pink)"></i>Contenedor</span><span><i class="sw" style="background:#f5b21b66;height:8px"></i>385–415 m</span></span></h3><canvas class="ch" id="cAlt"></canvas></div>
+      <div class="card"><h3>Velocidad <span class="lg"><span><i class="sw" style="background:var(--cyan)"></i>Pitot (aire)</span><span><i class="sw" style="background:var(--amber)"></i>GPS (suelo)</span></span></h3><canvas class="ch" id="cSpd"></canvas></div>
+      <div class="card"><h3>Presión <span class="lg">hPa · barómetro AltIMU-10</span></h3><canvas class="ch" id="cPres"></canvas></div>
+      <div class="card"><h3>Temperatura <span class="lg">°C · interior de la carga útil</span></h3><canvas class="ch" id="cTemp"></canvas></div>
+      <div class="card"><h3>Tensión de batería <span class="lg">V · 2 × CR2 (INA260)</span></h3><canvas class="ch" id="cVolt"></canvas></div>
+      <div class="card"><h3>Tramas recibidas <span class="lg">ASCII, 1 por segundo</span></h3><div class="console" id="console"></div></div>
+    </div>
+  </section>
+  <aside>
+    <div class="card"><h3>Vista de la misión <span class="lg" id="sceneInfo"></span></h3><canvas id="scene"></canvas></div>
+    <div class="card"><h3>Eventos de la misión</h3><div class="log" id="log"></div></div>
+  </aside>
+</main>
+
+<footer>
+  Simulación con los valores de diseño del CDR: eyección a ≈700 m, paracaídas Ø≈0,9 m (≈4 m/s con 500 g), liberación a 400 ± 15 m, contenedor solo ≈3,1 m/s, planeo a 15 m/s en espiral a la izquierda (≈2 min). Sitio de lanzamiento y viento simulados.
+  Atajos: <kbd>Espacio</kbd> lanzar/pausar · <kbd>R</kbd> reiniciar · <kbd>O</kbd> override · <kbd>P</kbd> reinicio del procesador.
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- Parámetros de diseño ---------- */
+const DEF = {teamId:'4', apogee:700, tAsc:12, vPara:4.0, vCont:3.1, hRel:400, tol:15, vGlide:15, vzGlide:3.33, radius:90, wind:2.0, elev:20, tGround:24};
+const PDEF = [
+  ['teamId','ID del equipo',''],
+  ['apogee','Altura de eyección del contenedor','m'],
+  ['tAsc','Duración del ascenso','s'],
+  ['vPara','Descenso con paracaídas (500 g)','m/s'],
+  ['vCont','Descenso del contenedor sin planeador','m/s'],
+  ['hRel','Altura de liberación','m'],
+  ['tol','Tolerancia de liberación','± m'],
+  ['vGlide','Velocidad de planeo','m/s'],
+  ['vzGlide','Tasa de caída del planeador','m/s'],
+  ['radius','Radio del giro en espiral','m'],
+  ['wind','Viento (sopla hacia el este)','m/s'],
+  ['tGround','Temperatura en el suelo','°C'],
+];
+let P = {...DEF};
+const LAT0 = -34.98, LON0 = -58.05;   // sitio simulado (zona rural de La Plata)
+
+/* ---------- Estados ---------- */
+const STATES = [['ASC','ASCENSO'],['DESC','DESCENSO'],['LIB','LIBERACIÓN'],['PLA','PLANEO'],['ATE','ATERRIZAJE']];
+const STATE_NAME = {PRE:'PREVUELO', ASC:'ASCENSO', DESC:'DESCENSO', LIB:'LIBERACIÓN', PLA:'PLANEO', ATE:'ATERRIZAJE'};
+$('states').innerHTML = STATES.map(s => `<span class="st" id="st_${s[0]}">${s[1]}</span>`).join('');
+
+/* ---------- KPIs ---------- */
+const KPIS = [
+  ['alt','Altura (barómetro)','m','var(--cyan)'],
+  ['pres','Presión','hPa','var(--blue)'],
+  ['temp','Temperatura','°C','var(--orange)'],
+  ['spd','Velocidad Pitot','m/s','var(--cyan)'],
+  ['volt','Batería','V','var(--green)'],
+  ['pkt','Paquetes','','var(--amber)'],
+  ['calt','Altura contenedor','m','var(--pink)'],
+  ['gspd','Velocidad GPS','m/s','var(--amber)'],
+  ['sats','Satélites GPS','','var(--violet)'],
+  ['cmd','Comandos recibidos','','var(--red)'],
+];
+$('kpis').innerHTML = KPIS.map(k => `<div class="kpi" style="--c:${k[3]}"><div class="l">${k[1]}</div><div><span class="v" id="k_${k[0]}">—</span><span class="u">${k[2]}</span></div></div>`).join('');
+const setK = (id, v) => { $('k_' + id).textContent = v; };
+
+/* ---------- Utilidades ---------- */
+function gauss(){ let u = 0, v = 0; while(!u) u = Math.random(); while(!v) v = Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+const pressureAt = h => 101325 * Math.pow(1 - 2.25577e-5 * (h + P.elev), 5.25588);
+const fmtT = s => { s = Math.max(0, Math.floor(s)); return 'T+' + String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+const relax = (v, target, dt, tau) => v + (target - v) * (1 - Math.exp(-dt / tau));
+
+/* ---------- Estado de la simulación ---------- */
+let S;
+function newSim(){
+  S = {
+    t:0, running:false, ended:false, state:'PRE',
+    g:{h:0, x:0, y:0, vv:0, vh:0, hdg:Math.PI/2, air:0, gs:0, landed:null},
+    c:{h:0, x:0, y:0, vv:0, vx:0, landed:null},
+    sepT:null, relT:null, relMode:null, relAlt:null, wingsDone:false,
+    Ts:P.tGround + 1.5, servoT:-99, photoT:null, photo:0,
+    pkt:0, nextPkt:1, cmdCount:0, cmdTime:0,
+    rebootUntil:-1, reboot:null, lastPktT:-99,
+    rows:[], reboots:[], gp:[], cp:[]
+  };
+}
+
+/* ---------- Física ---------- */
+function step(dt){
+  S.t += dt;
+  const g = S.g, c = S.c, t = S.t;
+
+  if (S.state === 'ASC'){
+    const T = P.tAsc, u = Math.min(t / T, 1);
+    g.h = P.apogee * (1 - (1 - u) * (1 - u));
+    g.vv = 2 * P.apogee / T * (1 - u);
+    g.air = 0; g.gs = 0;   // dentro del cohete el Pitot no recibe flujo de aire
+    c.h = g.h; c.vv = g.vv;
+    if (t >= T){
+      S.state = 'DESC'; S.sepT = t;
+      g.vv = c.vv = 0;
+      logEv(`Eyección del contenedor a ${g.h.toFixed(0)} m. Se abre el paracaídas por arrastre`);
+    }
+  }
+  else {
+    // Contenedor (y planeador adentro hasta la liberación)
+    if (c.landed === null){
+      const target = S.relT === null ? -P.vPara : -P.vCont;
+      c.vv = relax(c.vv, target, dt, S.relT === null ? 0.9 : 2.0);
+      c.vx = relax(c.vx, P.wind, dt, 3);
+      c.h += c.vv * dt; c.x += c.vx * dt;
+      if (c.h <= 0){ c.h = 0; c.vv = 0; c.vx = 0; c.landed = t; logEv('El contenedor tocó el suelo'); }
+    }
+    if (S.relT === null){
+      g.h = c.h; g.x = c.x; g.y = c.y; g.vv = c.vv;
+      g.air = Math.abs(c.vv); g.gs = Math.abs(c.vx);
+      // Software de vuelo: liberación automática por altura barométrica
+      if (S.state === 'DESC' && t > S.rebootUntil){
+        const altMeas = g.h + gauss() * 0.4;
+        if (altMeas <= P.hRel) release('auto', altMeas);
+      }
+    } else if (g.landed === null){
+      const tr = t - S.relT;
+      const vhT = Math.sqrt(Math.max(P.vGlide*P.vGlide - P.vzGlide*P.vzGlide, 1));
+      if (tr < 1.0){            // servo abre la traba, compuertas caen
+        g.vv = c.vv;
+      } else if (tr < 2.6){     // cae de nariz, el hilo saca el perno
+        g.vv = Math.max(g.vv - 7 * dt, -11);
+        g.vh = relax(g.vh, 4, dt, 1);
+        if (!S.wingsDone && tr >= 1.6){ S.wingsDone = true; logEv('El hilo saca el perno: los resortes abren las alas a 90°'); }
+      } else {                  // recupera el vuelo (pull-out) y planea
+        g.vv = relax(g.vv, -P.vzGlide, dt, 1.2);
+        g.vh = relax(g.vh, vhT, dt, 1.2);
+        if (S.state === 'LIB' && tr >= 4){ S.state = 'PLA'; logEv('Planeo estable: espiral hacia la izquierda, ≈23° de inclinación'); }
+      }
+      if (tr >= 2.6) g.hdg += (g.vh / P.radius) * dt;   // giro a la izquierda (antihorario visto desde arriba)
+      const vxg = g.vh * Math.cos(g.hdg) + P.wind, vyg = g.vh * Math.sin(g.hdg);
+      g.x += vxg * dt; g.y += vyg * dt; g.h += g.vv * dt;
+      g.air = Math.hypot(g.vh, g.vv); g.gs = Math.hypot(vxg, vyg);
+      if (!S.photo && g.h <= 250 && S.state === 'PLA'){ S.photo = 1; S.photoT = t; logEv('Foto del suelo tomada (cámara a color 640×480)'); }
+      if (g.h <= 0){
+        g.h = 0; g.vv = 0; g.vh = 0; g.air = 0; g.gs = 0; g.landed = t; S.state = 'ATE';
+        logEv(`El planeador aterrizó tras ${(t - S.relT).toFixed(0)} s de planeo. Baliza sonora activada`);
+      }
+    }
+  }
+
+  // Temperatura interna (con retardo térmico) y batería
+  const Tamb = P.tGround - 0.0065 * g.h;
+  S.Ts += (Tamb + 1.5 - S.Ts) * dt / 25;
+  let V = 6.32 - 0.0011 * t;
+  const ds = t - S.servoT;
+  if (ds >= 0 && ds < 3) V -= 0.6 * Math.exp(-ds / 0.45);
+  if (g.landed !== null) V -= 0.06;
+  S.V = V;
+
+  // Fin del reinicio del procesador
+  if (S.reboot && t >= S.rebootUntil){
+    logEv(`Procesador reiniciado. Recuperado de EEPROM: contador en el paquete N.º ${S.pkt}, tiempo de misión ${fmtT(t)} y estado ${STATE_NAME[S.state]}. Sin pérdida de datos`, true);
+    sysLine(`*** EEPROM: PACKET_COUNT=${S.pkt}  MISSION_TIME=${Math.floor(t)} s  ESTADO=${STATE_NAME[S.state]} ***`);
+    S.reboot = null;
+  }
+
+  // Telemetría a 1 Hz
+  if (t >= S.nextPkt){
+    S.nextPkt += 1;
+    if (t < S.rebootUntil){ /* procesador reiniciándose: no transmite */ }
+    else sendPacket();
+  }
+
+  // Fin de la misión
+  if (!S.ended && g.landed !== null && c.landed !== null && t > Math.max(g.landed, c.landed) + 8){
+    S.ended = true; S.running = false; logEv('Fin de la simulación. Misión completa'); updateButtons();
+  }
+
+  // Trazas de la trayectoria
+  if (!S._tr || t - S._tr >= 0.5){
+    S._tr = t;
+    if (S.state !== 'PRE' && S.state !== 'ASC'){
+      S.cp.push([c.x, c.y]);
+      if (S.relT !== null) S.gp.push([g.x, g.y]);
+    }
+  }
+}
+
+function release(mode, altMeas){
+  if (S.relT !== null) return;
+  S.relT = S.t; S.relMode = mode; S.relAlt = S.g.h; S.state = 'LIB'; S.servoT = S.t;
+  const inWin = Math.abs(S.g.h - P.hRel) <= P.tol;
+  if (mode === 'auto') logEv(`Liberación automática a ${altMeas.toFixed(1)} m (ventana ${P.hRel - P.tol}–${P.hRel + P.tol} m ✔). El servo SG90 abre la traba`);
+  else logEv(`Liberación por comando OVERRIDE-RELEASE a ${S.g.h.toFixed(1)} m${inWin ? '' : ' (fuera de la ventana de 400 ± 15 m)'}`);
+}
+
+/* ---------- Telemetría ---------- */
+const HEADER = 'TEAM ID,PACKET COUNT,ALT SENSOR,PRESSURE,SPEED,TEMP,VOLTAGE,GPS LATITUDE,GPS LONGITUDE,GPS ALTITUDE,GPS SAT NUM,GPS SPEED,COMMAND TIME,COMMAND COUNT,BONUS';
+function sendPacket(){
+  const g = S.g, c = S.c;
+  S.pkt++;
+  const p0 = pressureAt(0);
+  const p = pressureAt(g.h) + gauss() * 3;
+  const alt = 44330 * (1 - Math.pow(p / p0, 1 / 5.255));
+  const spd = Math.max(0, g.air + gauss() * 0.25);
+  const temp = S.Ts + gauss() * 0.08;
+  const volt = S.V + gauss() * 0.008;
+  const lat = LAT0 + g.y / 111320;
+  const lon = LON0 + g.x / (111320 * Math.cos(LAT0 * Math.PI / 180));
+  const galt = g.h + P.elev + gauss() * 2.5;
+  const sats = Math.max(5, Math.round(9 + Math.sin(S.t / 37) * 1.5 + gauss() * 0.4));
+  const gspd = Math.max(0, g.gs + gauss() * 0.3);
+  const fields = [P.teamId, S.pkt, alt.toFixed(1), Math.round(p), spd.toFixed(1), temp.toFixed(1), volt.toFixed(2),
+    lat.toFixed(6), lon.toFixed(6), galt.toFixed(1), sats, gspd.toFixed(1), Math.floor(S.cmdTime), S.cmdCount, S.photo];
+  const frame = fields.join(',');
+  S.rows.push({t: Math.round(S.t), state: STATE_NAME[S.state], frame, alt, calt: c.h, p: p / 100, spd, gspd, temp, volt});
+  S.lastPktT = S.t;
+  addLine(`<span class="hd">${fmtT(S.t)} │</span> ${frame}`);
+  setK('alt', alt.toFixed(1)); setK('pres', (p/100).toFixed(2)); setK('temp', temp.toFixed(1)); setK('spd', spd.toFixed(1));
+  setK('volt', volt.toFixed(2)); setK('pkt', S.pkt); setK('calt', c.h.toFixed(1)); setK('gspd', gspd.toFixed(1));
+  setK('sats', sats); setK('cmd', S.cmdCount);
+  dirty = true;
+}
+
+/* ---------- Consola y eventos ---------- */
+function addLine(html){
+  const el = $('console'), d = document.createElement('div');
+  d.innerHTML = html; el.appendChild(d);
+  while (el.childNodes.length > 400) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+function sysLine(txt){ addLine(`<span class="sys">${txt}</span>`); }
+function logEv(txt, hi){
+  const el = $('log'), d = document.createElement('div');
+  d.innerHTML = `<b>${fmtT(S.t)}</b>${hi ? '<span style="color:var(--amber)">' + txt + '</span>' : txt}`;
+  el.appendChild(d); el.scrollTop = el.scrollHeight;
+}
+
+/* ---------- Gráficas ---------- */
+function prep(cv){
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return {ctx, W, H};
+}
+function nice(lo, hi, n){
+  if (!(hi > lo)){ const m = Math.abs(lo) * 0.05 || 1; lo -= m; hi += m; }
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
+  return {lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step, step};
+}
+const dec = step => Math.max(0, Math.min(3, -Math.floor(Math.log10(step) + 1e-9)));
+
+function lineChart(id, o){
+  const {ctx, W, H} = prep($(id)); if (W < 80 || H < 60) return;
+  const m = {l: 48, r: 10, t: 8, b: 22};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  let tmax = 0; o.series.forEach(s => s.pts.forEach(p => { if (p[0] > tmax) tmax = p[0]; }));
+  const xr = [0, Math.max(60, Math.ceil(tmax / 30) * 30)];
+  let lo = Infinity, hi = -Infinity;
+  o.series.forEach(s => s.pts.forEach(p => { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }));
+  if (o.include) o.include.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
+  if (!isFinite(lo)){ lo = o.empty[0]; hi = o.empty[1]; }
+  if (o.minSpan && hi - lo < o.minSpan){ const c = (hi + lo) / 2; lo = c - o.minSpan / 2; hi = c + o.minSpan / 2; }
+  if (o.floor !== undefined) lo = Math.max(lo, o.floor);
+  const yt = nice(lo, hi, 4);
+  if (o.floor !== undefined) yt.lo = Math.max(yt.lo, o.floor);
+  const X = v => m.l + (v - xr[0]) / (xr[1] - xr[0]) * pw;
+  const Y = v => m.t + ph - (v - yt.lo) / (yt.hi - yt.lo) * ph;
+  ctx.font = '11px Consolas, monospace'; ctx.textBaseline = 'middle';
+  // banda
+  if (o.band){
+    const y1 = Y(Math.min(o.band[1], yt.hi)), y0 = Y(Math.max(o.band[0], yt.lo));
+    if (y0 > y1){ ctx.fillStyle = 'rgba(245,178,27,.22)'; ctx.fillRect(m.l, y1, pw, y0 - y1); }
+  }
+  // grilla Y
+  for (let v = yt.lo; v <= yt.hi + yt.step / 2; v += yt.step){
+    const y = Y(v);
+    ctx.strokeStyle = '#e3e6f3'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(W - m.r, y); ctx.stroke();
+    ctx.fillStyle = '#5d6590'; ctx.textAlign = 'right'; ctx.fillText(v.toFixed(dec(yt.step)), m.l - 6, y);
+  }
+  // grilla X
+  const xs = xr[1] <= 120 ? 20 : xr[1] <= 300 ? 60 : 120;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let v = 0; v <= xr[1]; v += xs){
+    const x = X(v);
+    ctx.strokeStyle = '#edf0f8'; ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke();
+    ctx.fillStyle = '#5d6590'; ctx.fillText(v + ' s', x, m.t + ph + 5);
+  }
+  // marcas verticales (reinicios, liberación)
+  (o.vlines || []).forEach(vl => {
+    const x = X(vl.t); ctx.strokeStyle = vl.color; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = vl.color; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(vl.label, x + 3, m.t + 2);
+  });
+  // series
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  o.series.forEach(s => {
+    if (!s.pts.length) return;
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.setLineDash(s.dash || []);
+    ctx.beginPath(); let prev = null;
+    s.pts.forEach(p => { const x = X(p[0]), y = Y(p[1]); if (prev !== null && p[0] - prev > 1.5) ctx.moveTo(x, y); else if (prev === null) ctx.moveTo(x, y); else ctx.lineTo(x, y); prev = p[0]; });
+    ctx.stroke(); ctx.setLineDash([]);
+    const last = s.pts[s.pts.length - 1];
+    ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(X(last[0]), Y(last[1]), 3.5, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+}
+
+function mapChart(id){
+  const {ctx, W, H} = prep($(id)); if (W < 80 || H < 60) return;
+  const m = {l: 48, r: 10, t: 8, b: 22}, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const all = [[0, 0], ...S.gp, ...S.cp];
+  if (S.state !== 'PRE'){ all.push([S.g.x, S.g.y], [S.c.x, S.c.y]); }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  all.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+  let span = Math.max(x1 - x0, (y1 - y0) * pw / ph, 200) * 1.15;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const sx = pw / span, spanY = ph / sx;
+  const xt = nice(cx - span / 2, cx + span / 2, 4);
+  const X = v => m.l + pw / 2 + (v - cx) * sx, Y = v => m.t + ph / 2 - (v - cy) * sx;
+  ctx.font = '11px Consolas, monospace';
+  ctx.strokeStyle = '#e3e6f3'; ctx.fillStyle = '#5d6590';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let v = xt.lo; v <= xt.hi; v += xt.step){ const x = X(v); if (x < m.l || x > W - m.r) continue; ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); ctx.fillText(v.toFixed(0), x, m.t + ph + 5); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = Math.ceil((cy - spanY / 2) / xt.step) * xt.step; v <= cy + spanY / 2; v += xt.step){ const y = Y(v); ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(W - m.r, y); ctx.stroke(); ctx.fillText(v.toFixed(0), m.l - 6, y); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('Este (m) →', W - m.r - 2, m.t + ph - 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('↑ Norte (m)', m.l + 4, m.t + 2);
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  // círculo de 800 m de diámetro (requisito con margen) centrado en el punto de liberación
+  if (S.relT !== null && S.relPt){
+    ctx.strokeStyle = 'rgba(245,178,27,.5)'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(X(S.relPt[0]), Y(S.relPt[1]), 400 * sx, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  const path = (pts, col) => { if (pts.length < 2) return; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); };
+  path(S.cp, '#e0559a'); path(S.gp, '#1e8fcf');
+  // sitio de lanzamiento
+  ctx.fillStyle = '#e8ebf7'; ctx.beginPath(); ctx.moveTo(X(0), Y(0) - 6); ctx.lineTo(X(0) + 5, Y(0) + 4); ctx.lineTo(X(0) - 5, Y(0) + 4); ctx.fill();
+  ctx.font = '11px Segoe UI'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('Lanzamiento', X(0) + 8, Y(0));
+  if (S.state !== 'PRE' && S.state !== 'ASC'){
+    ctx.fillStyle = '#e0559a'; ctx.beginPath(); ctx.arc(X(S.c.x), Y(S.c.y), 4, 0, Math.PI * 2); ctx.fill();
+    if (S.relT !== null){ ctx.fillStyle = '#1e8fcf'; ctx.beginPath(); ctx.arc(X(S.g.x), Y(S.g.y), 4, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+}
+
+let dirty = true;
+function drawCharts(){
+  const R = S.rows;
+  const vl = S.reboots.map(t => ({t, color: '#d63447', label: 'reinicio'}));
+  if (S.relT !== null) vl.push({t: S.relT, color: '#d99400', label: 'liberación'});
+  lineChart('cAlt', {series: [{pts: R.map(r => [r.t, r.calt]), color: '#e0559a', dash: [6, 4]}, {pts: R.map(r => [r.t, r.alt]), color: '#1e8fcf'}],
+    band: [P.hRel - P.tol, P.hRel + P.tol], include: [0, P.apogee + 20], empty: [0, 750], floor: 0, vlines: vl});
+  lineChart('cSpd', {series: [{pts: R.map(r => [r.t, r.gspd]), color: '#d99400'}, {pts: R.map(r => [r.t, r.spd]), color: '#1e8fcf'}], include: [0, 20], empty: [0, 20], vlines: vl});
+  lineChart('cPres', {series: [{pts: R.map(r => [r.t, r.p]), color: '#333399'}], empty: [925, 1015], minSpan: 2, vlines: vl});
+  lineChart('cTemp', {series: [{pts: R.map(r => [r.t, r.temp]), color: '#ff7319'}], empty: [20, 27], minSpan: 2, vlines: vl});
+  lineChart('cVolt', {series: [{pts: R.map(r => [r.t, r.volt]), color: '#1f9d63'}], include: [5.5, 6.4], empty: [5.5, 6.4], vlines: vl});
+}
+
+/* ---------- Vista de la misión ---------- */
+function drawScene(){
+  let {ctx, W, H} = prep($('scene')); if (W < 80 || H < 60) return;
+  const sc = Math.max(1, H / 340); ctx.scale(sc, sc); W /= sc; H /= sc;
+  const top = 16, bot = H - 30, hmax = Math.max(P.apogee + 80, 200);
+  const yp = h => bot - (h / hmax) * (bot - top);
+  const g = S.g, c = S.c, t = S.t;
+  let gr = ctx.createLinearGradient(0, 0, 0, bot);
+  gr.addColorStop(0, '#5f9be0'); gr.addColorStop(0.65, '#a9d0f5'); gr.addColorStop(1, '#e4f2ff');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, bot);
+  const cols = ['#4f7a3a', '#8a8a3e', '#3f6b33', '#9b8a4a', '#567f3c', '#7d8c40'];
+  for (let i = 0; i < 6; i++){ ctx.fillStyle = cols[i]; ctx.fillRect(i * W / 6, bot, W / 6 + 1, H - bot); }
+  // eje de altura
+  ctx.font = '10.5px Consolas, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let h = 0; h <= hmax; h += 100){
+    const y = yp(h); ctx.strokeStyle = 'rgba(22,27,69,.10)'; ctx.beginPath(); ctx.moveTo(38, y); ctx.lineTo(W, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(22,27,69,.75)'; ctx.fillText(h + ' m', 34, y);
+  }
+  // ventana de liberación
+  const yA = yp(P.hRel + P.tol), yB = yp(P.hRel - P.tol);
+  ctx.fillStyle = 'rgba(245,178,27,.22)'; ctx.fillRect(38, yA, W - 38, yB - yA);
+  ctx.fillStyle = '#8a5a00'; ctx.textAlign = 'right'; ctx.font = '600 10.5px Segoe UI'; ctx.fillText('liberación 400 ± 15 m', W - 6, yA - 7);
+
+  const cx0 = W * 0.42;
+  const label = (x, y, txt, col) => { ctx.font = '600 12px Consolas, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(txt, x, y); };
+
+  if (S.state === 'PRE' || S.state === 'ASC'){
+    const y = yp(g.h) - 2;
+    if (S.state === 'ASC' && t < 2.5){ ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(cx0 - 4, y); ctx.lineTo(cx0 + 4, y); ctx.lineTo(cx0, y + 18 + Math.random() * 8); ctx.fill(); }
+    ctx.fillStyle = '#1c1c1e'; ctx.beginPath(); ctx.moveTo(cx0 - 5, y); ctx.lineTo(cx0 - 10, y + 2); ctx.lineTo(cx0 - 5, y - 10); ctx.moveTo(cx0 + 5, y); ctx.lineTo(cx0 + 10, y + 2); ctx.lineTo(cx0 + 5, y - 10); ctx.fill();
+    ctx.fillStyle = '#f2f2f2'; ctx.fillRect(cx0 - 5, y - 34, 10, 34);
+    ctx.fillStyle = '#e0312b'; ctx.beginPath(); ctx.moveTo(cx0 - 5, y - 34); ctx.lineTo(cx0 + 5, y - 34); ctx.lineTo(cx0, y - 48); ctx.fill();
+    label(cx0 + 16, y - 20, g.h.toFixed(0) + ' m', '#161b45');
+  } else {
+    // contenedor + paracaídas
+    const xc = cx0, yc = yp(c.h);
+    if (c.landed === null){
+      const k = Math.min(1, (t - S.sepT) / 1.2), r = 6 + 16 * k;
+      const ycan = yc - 22 - 20 * k;
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1;
+      for (const dx of [-r, -r / 2, r / 2, r]){ ctx.beginPath(); ctx.moveTo(xc + dx, ycan); ctx.lineTo(xc + (dx > 0 ? 5 : -5), yc - 11); ctx.stroke(); }
+      for (let i = 0; i < 8; i++){
+        ctx.fillStyle = i % 2 ? '#ffffff' : '#ff7319';
+        ctx.beginPath(); ctx.moveTo(xc, ycan); ctx.arc(xc, ycan, r, Math.PI + i * Math.PI / 8, Math.PI + (i + 1) * Math.PI / 8); ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = '#ff7319'; ctx.beginPath(); ctx.ellipse(xc + 24, bot - 3, 16, 3, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#e0559a'; ctx.fillRect(xc - 6, yc - 22, 12, 22);
+    if (S.relT !== null && t - S.relT < 6 && c.landed === null){ ctx.strokeStyle = '#e0559a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xc - 6, yc); ctx.lineTo(xc - 10, yc + 7); ctx.moveTo(xc + 6, yc); ctx.lineTo(xc + 10, yc + 7); ctx.stroke(); }
+    label(xc - 70, yc - 11, c.h.toFixed(0) + ' m', '#e0559a');
+
+    // planeador
+    if (S.relT !== null){
+      const tr = t - S.relT, k = Math.min(1, tr / 3.5);
+      const xg = xc + k * (W * 0.3) + (tr > 2.6 ? Math.sin(g.hdg) * 30 * k : 0);
+      const yg = yp(g.h);
+      const dir = tr > 2.6 && g.landed === null ? (Math.cos(g.hdg) >= 0 ? 1 : -1) : 1;
+      ctx.save(); ctx.translate(xg, yg - 4);
+      if (tr < 2.6 && g.landed === null) ctx.rotate(Math.PI / 2 * Math.min(1, tr / 1.2));   // cae de nariz
+      ctx.scale(dir, 1);
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#161b45'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(-2, 0, 9, 3.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();        // cápsula
+      ctx.strokeStyle = '#1c1c1e'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-22, -1); ctx.stroke(); // botalón
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#161b45'; ctx.lineWidth = 0.8; ctx.fillRect(-23, -9, 2, 8); ctx.fillRect(-27, -10, 10, 2); ctx.strokeRect(-27, -10, 10, 2);  // cola en T
+      if (S.wingsDone){ ctx.fillStyle = '#dfe6ff'; ctx.beginPath(); ctx.ellipse(-1, -2, 6, 1.6, -0.1, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+      label(xg + 18, yg - 6, g.h.toFixed(0) + ' m', '#1e8fcf');
+      if (S.photoT !== null && t - S.photoT < 0.5){ ctx.fillStyle = `rgba(255,255,255,${0.8 - (t - S.photoT) * 1.6})`; ctx.beginPath(); ctx.arc(xg, yg, 26, 0, Math.PI * 2); ctx.fill(); }
+      if (g.landed !== null){
+        ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++){ const r = ((t * 30 + i * 12) % 36) + 4; ctx.globalAlpha = 1 - r / 40; ctx.beginPath(); ctx.arc(xg, yg - 4, r, -Math.PI * 0.9, -Math.PI * 0.1); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  // estado grande
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '700 15px Segoe UI'; ctx.fillStyle = '#161b45';
+  ctx.fillText(STATE_NAME[S.state], 46, 6);
+  if (S.reboot){ ctx.fillStyle = '#d63447'; ctx.font = '700 13px Segoe UI'; ctx.fillText('⚡ REINICIANDO PROCESADOR…', 46, 26); }
+}
+
+/* ---------- Interfaz ---------- */
+function updateStates(){
+  const order = STATES.map(s => s[0]), idx = order.indexOf(S.state);
+  order.forEach((k, i) => { const el = $('st_' + k); el.className = 'st' + (i < idx ? ' done' : i === idx ? ' on' : ''); });
+}
+function updateButtons(){
+  $('btnPlay').textContent = S.state === 'PRE' ? '▶ Lanzar' : S.ended ? '✔ Finalizada' : S.running ? '❚❚ Pausar' : '▶ Continuar';
+  $('btnPlay').disabled = S.ended;
+}
+function updateHeader(){
+  $('clock').textContent = fmtT(S.t);
+  const dot = $('linkDot'), txt = $('linkTxt');
+  if (S.reboot){ dot.className = 'dot warn'; txt.textContent = 'Reiniciando…'; }
+  else if (S.state !== 'PRE' && S.t - S.lastPktT < 1.6 && !S.ended){ dot.className = 'dot on'; txt.textContent = 'Recibiendo · XBee'; }
+  else { dot.className = 'dot'; txt.textContent = S.ended ? 'Misión completa' : S.state === 'PRE' ? 'Sin enlace' : 'En pausa'; }
+  $('sceneInfo').textContent = '×' + $('speed').value;
+}
+
+function togglePlay(){
+  if (S.ended) return;
+  if (S.state === 'PRE'){ S.state = 'ASC'; logEv('Lanzamiento: el CanSat viaja dentro del cohete'); sysLine(HEADER); }
+  S.running = !S.running; updateButtons();
+}
+function resetSim(){
+  readParams(); newSim();
+  $('console').innerHTML = ''; $('log').innerHTML = '';
+  KPIS.forEach(k => setK(k[0], '—'));
+  logEv('Simulador listo. Presioná ▶ Lanzar');
+  dirty = true; updateButtons();
+}
+function override(){
+  if (S.state === 'PRE') return;
+  S.cmdCount++; S.cmdTime = S.t; setK('cmd', S.cmdCount);
+  sysLine('>>> CMD OVERRIDE-RELEASE enviado');
+  if (S.state === 'ASC') logEv('OVERRIDE-RELEASE recibido: ignorado, el CanSat todavía está dentro del cohete');
+  else if (S.relT !== null) logEv('OVERRIDE-RELEASE recibido: el planeador ya fue liberado');
+  else if (S.reboot) logEv('OVERRIDE-RELEASE no recibido: el procesador se está reiniciando');
+  else release('manual');
+}
+function reboot(){
+  if (S.state === 'PRE' || S.ended || S.reboot) return;
+  S.reboot = {t: S.t, pkt: S.pkt}; S.rebootUntil = S.t + 2.2; S.reboots.push(S.t);
+  logEv(`Reinicio del procesador en vuelo (paquete N.º ${S.pkt} guardado en EEPROM)`, true);
+  sysLine('*** REINICIO DEL PROCESADOR ***');
+  dirty = true;
+}
+function exportCsv(){
+  if (!S.rows.length){ logEv('Todavía no hay telemetría para exportar. Lanzá la simulación primero'); return; }
+  const lines = ['MISSION_TIME,STATE,' + HEADER.replace(/ /g, '_')].concat(S.rows.map(r => r.t + ',' + r.state + ',' + r.frame));
+  const text = lines.join('\r\n');
+  try {
+    const blob = new Blob(['﻿' + text], {type: 'text/csv;charset=utf-8'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'telemetria_ARGOS_simulada.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (e) {}
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => logEv(`Telemetría exportada (${S.rows.length} paquetes). También quedó copiada al portapapeles para pegarla en Excel`)).catch(() => {});
+  }
+}
+
+/* ---------- Panel de parámetros ---------- */
+function buildParams(){
+  $('params').innerHTML = PDEF.map(p => `<label>${p[1]}${p[2] ? ' (' + p[2] + ')' : ''}<input id="p_${p[0]}" value="${P[p[0]]}"></label>`).join('') +
+    `<div class="note" id="pNote"></div><div class="row"><button class="primary" id="pApply">Aplicar y reiniciar</button><button id="pDef">Restaurar valores de diseño</button></div>`;
+  $('pApply').onclick = resetSim;
+  $('pDef').onclick = () => { P = {...DEF}; buildParams(); resetSim(); };
+  PDEF.forEach(p => $('p_' + p[0]).addEventListener('input', paramNote));
+  paramNote();
+}
+function readParams(){
+  PDEF.forEach(p => {
+    const raw = $('p_' + p[0]).value.trim();
+    if (p[0] === 'teamId') P.teamId = raw || DEF.teamId;
+    else { const v = parseFloat(raw.replace(',', '.')); P[p[0]] = isFinite(v) && v > 0 ? v : DEF[p[0]]; }
+  });
+}
+function paramNote(){
+  const v = k => parseFloat(($('p_' + k).value || '').replace(',', '.'));
+  const hr = v('hRel'), ap = v('apogee'), tg = hr / v('vzGlide'), tc = hr / v('vCont'), td = (ap - hr) / v('vPara');
+  $('pNote').textContent = isFinite(tg + tc + td)
+    ? `Con estos valores: descenso con paracaídas de ${ap} a ${hr} m ≈ ${td.toFixed(0)} s · planeo ≈ ${tg.toFixed(0)} s (requisito 120 ± 15 s) · contenedor desde ${hr} m ≈ ${tc.toFixed(0)} s. Los cambios se aplican al reiniciar.`
+    : 'Revisá los valores ingresados.';
+}
+
+/* ---------- Bucle principal ---------- */
+let last = null, lastChart = 0;
+function loop(ts){
+  if (last === null) last = ts;
+  const real = Math.min((ts - last) / 1000, 0.1); last = ts;
+  if (S.running){
+    let sim = real * parseFloat($('speed').value);
+    while (sim > 1e-9 && S.running){ const d = Math.min(0.02, sim); step(d); sim -= d; }
+    if (S.relT !== null && !S.relPt) S.relPt = [S.g.x, S.g.y];
+  }
+  drawScene();
+  if (dirty || (S.running && ts - lastChart > 500)){ drawCharts(); dirty = false; lastChart = ts; }
+  updateStates(); updateHeader(); updateButtons();
+  requestAnimationFrame(loop);
+}
+
+$('btnPlay').onclick = togglePlay;
+$('btnReset').onclick = resetSim;
+$('btnOverride').onclick = override;
+$('btnReboot').onclick = reboot;
+$('btnCsv').onclick = exportCsv;
+$('btnParams').onclick = () => $('params').classList.toggle('show');
+$('speed').onchange = () => { dirty = true; };
+window.addEventListener('resize', () => { dirty = true; });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.key === 'r' || e.key === 'R') resetSim();
+  else if (e.key === 'o' || e.key === 'O') override();
+  else if (e.key === 'p' || e.key === 'P') reboot();
+});
+
+buildParams();
+resetSim();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
